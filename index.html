@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Anti-Malas: Productivity RPG</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap');
+        
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #f8fafc;
+            color: #1e293b;
+        }
+
+        .glass-morphism {
+            background: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .progress-bar {
+            transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .task-card {
+            transition: all 0.3s ease;
+        }
+
+        .task-card:hover {
+            transform: translateY(-2px);
+        }
+
+        @keyframes pulse-red {
+            0%, 100% { background-color: #ef4444; }
+            50% { background-color: #f87171; }
+        }
+
+        .streak-active {
+            animation: pulse-red 2s infinite;
+        }
+
+        #camera-preview {
+            width: 100%;
+            max-height: 200px;
+            object-fit: cover;
+            border-radius: 12px;
+            display: none;
+        }
+    </style>
+</head>
+<body class="pb-20">
+
+    <!-- Header / Profile Stats -->
+    <header class="sticky top-0 z-50 p-4 glass-morphism border-b">
+        <div class="max-w-md mx-auto flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="relative">
+                    <div id="avatar-container" class="w-12 h-12 bg-indigo-600 rounded-full flex items-center justify-center text-white text-xl font-bold border-2 border-white shadow-lg">
+                        <i class="fas fa-user-ninja"></i>
+                    </div>
+                    <div class="absolute -bottom-1 -right-1 bg-yellow-400 text-[10px] px-1 rounded font-bold border border-white">
+                        LV <span id="user-level">1</span>
+                    </div>
+                </div>
+                <div>
+                    <h1 class="font-bold text-sm">Pejuang Produktif</h1>
+                    <div class="w-32 bg-gray-200 h-2 rounded-full mt-1 overflow-hidden">
+                        <div id="xp-bar" class="progress-bar bg-indigo-500 h-full" style="width: 20%"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="flex gap-3">
+                <div class="text-center">
+                    <p class="text-[10px] uppercase font-bold text-gray-500 text-left">Koin</p>
+                    <p class="font-bold text-yellow-600 flex items-center gap-1">
+                        <i class="fas fa-coins"></i> <span id="user-coins">100</span>
+                    </p>
+                </div>
+                <div class="text-center">
+                    <p class="text-[10px] uppercase font-bold text-gray-500 text-left">Streak</p>
+                    <p class="font-bold text-orange-600 flex items-center gap-1">
+                        <i class="fas fa-fire"></i> <span id="user-streak">0</span>
+                    </p>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-md mx-auto p-4 space-y-6">
+
+        <!-- Focus Timer Card -->
+        <section class="bg-indigo-900 rounded-3xl p-6 text-white shadow-xl relative overflow-hidden">
+            <div class="relative z-10">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="font-bold"><i class="fas fa-stopwatch mr-2"></i>Mode Fokus</h2>
+                    <span id="timer-label" class="bg-indigo-700 px-3 py-1 rounded-full text-xs">Pomodoro</span>
+                </div>
+                <div class="text-center py-4">
+                    <span id="timer-display" class="text-6xl font-black tracking-tighter">25:00</span>
+                </div>
+                <div class="flex gap-2 mt-4">
+                    <button id="timer-start" class="flex-1 bg-white text-indigo-900 py-3 rounded-2xl font-bold hover:bg-indigo-50 transition">Mulai</button>
+                    <button id="timer-reset" class="px-4 bg-indigo-700 rounded-2xl"><i class="fas fa-redo"></i></button>
+                </div>
+            </div>
+            <!-- Decorative circle -->
+            <div class="absolute -right-10 -bottom-10 w-40 h-40 bg-indigo-800 rounded-full opacity-50"></div>
+        </section>
+
+        <!-- Main Tasks -->
+        <section>
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="font-bold text-lg text-slate-800">Daftar Tugas 🔥</h2>
+                <button onclick="toggleModal('task-modal', true)" class="bg-indigo-600 text-white w-10 h-10 rounded-xl shadow-lg flex items-center justify-center">
+                    <i class="fas fa-plus"></i>
+                </button>
+            </div>
+
+            <div id="task-list" class="space-y-3">
+                <!-- Task items will be injected here -->
+                <div class="text-center py-10 text-gray-400 italic">
+                    <i class="fas fa-clipboard-list text-4xl mb-2 block"></i>
+                    Belum ada tugas. Jangan malas, tambah satu!
+                </div>
+            </div>
+        </section>
+
+        <!-- Statistics Shortcut -->
+        <section class="grid grid-cols-2 gap-4">
+            <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100">
+                <p class="text-xs text-gray-500 font-semibold mb-1">Tugas Selesai</p>
+                <p id="stat-done" class="text-2xl font-bold text-slate-800">0</p>
+            </div>
+            <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100">
+                <p class="text-xs text-gray-500 font-semibold mb-1">Rangkuman Ilmu</p>
+                <p id="stat-notes" class="text-2xl font-bold text-slate-800">0</p>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Task Entry Modal -->
+    <div id="task-modal" class="fixed inset-0 bg-black/50 z-[100] hidden items-center justify-center p-4">
+        <div class="bg-white w-full max-w-sm rounded-3xl p-6 shadow-2xl">
+            <h3 class="text-xl font-bold mb-4">Tambah Tugas Baru</h3>
+            <div class="space-y-4">
+                <div>
+                    <label class="text-xs font-bold text-gray-500 uppercase">Nama Tugas</label>
+                    <input type="text" id="task-input" placeholder="Misal: Belajar Coding" class="w-full bg-gray-100 border-none rounded-xl p-3 mt-1 focus:ring-2 focus:ring-indigo-500 outline-none">
+                </div>
+                <div>
+                    <label class="text-xs font-bold text-gray-500 uppercase">Prioritas</label>
+                    <select id="task-priority" class="w-full bg-gray-100 border-none rounded-xl p-3 mt-1 outline-none">
+                        <option value="low">Biasa Saja</option>
+                        <option value="medium">Penting</option>
+                        <option value="high">Mendesak (XP Besar!)</option>
+                    </select>
+                </div>
+                <div class="flex gap-2 pt-2">
+                    <button onclick="toggleModal('task-modal', false)" class="flex-1 py-3 bg-gray-200 rounded-xl font-bold">Batal</button>
+                    <button onclick="addTask()" class="flex-1 py-3 bg-indigo-600 text-white rounded-xl font-bold">Simpan</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Proof & Reflection Modal -->
+    <div id="proof-modal" class="fixed inset-0 bg-black/50 z-[100] hidden items-center justify-center p-4">
+        <div class="bg-white w-full max-w-sm rounded-3xl p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+            <h3 class="text-xl font-bold mb-2">Selesaikan Tugas! 🏆</h3>
+            <p class="text-sm text-gray-500 mb-4">Jangan bohong ya, upload bukti fotomu.</p>
+            
+            <div class="space-y-4">
+                <div class="relative">
+                    <input type="file" id="image-upload" accept="image/*" class="hidden" onchange="handleImagePreview(event)">
+                    <label for="image-upload" class="cursor-pointer block w-full border-2 border-dashed border-gray-300 rounded-2xl p-4 text-center hover:border-indigo-500 transition">
+                        <div id="preview-placeholder">
+                            <i class="fas fa-camera text-2xl text-gray-400 mb-2"></i>
+                            <p class="text-xs text-gray-400">Klik untuk upload bukti foto</p>
+                        </div>
+                        <img id="camera-preview" src="#" alt="Pratinjau">
+                    </label>
+                </div>
+
+                <div>
+                    <label class="text-xs font-bold text-gray-500 uppercase">Apa yang kamu pelajari/lakukan?</label>
+                    <textarea id="reflection-input" placeholder="Tulis refleksi singkat..." class="w-full bg-gray-100 border-none rounded-xl p-3 mt-1 h-24 outline-none resize-none"></textarea>
+                </div>
+
+                <div class="bg-green-50 p-3 rounded-xl flex items-center gap-3">
+                    <i class="fas fa-gift text-green-600"></i>
+                    <div>
+                        <p class="text-[10px] font-bold text-green-800 uppercase">Potensi Hadiah</p>
+                        <p class="text-xs text-green-700">+<span id="pending-xp">20</span> XP & +<span id="pending-coins">5</span> Koin</p>
+                    </div>
+                </div>
+
+                <button onclick="confirmFinishTask()" class="w-full py-4 bg-indigo-600 text-white rounded-2xl font-bold shadow-lg">Klaim Hadiah & Selesai</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bottom Navigation -->
+    <nav class="fixed bottom-0 left-0 right-0 glass-morphism border-t px-6 py-3">
+        <div class="max-w-md mx-auto flex justify-between items-center text-gray-400">
+            <button class="text-indigo-600"><i class="fas fa-tasks text-xl"></i></button>
+            <button><i class="fas fa-trophy text-xl"></i></button>
+            <button><i class="fas fa-store text-xl"></i></button>
+            <button><i class="fas fa-chart-pie text-xl"></i></button>
+        </div>
+    </nav>
+
+    <script>
+        // State Management
+        let state = {
+            user: {
+                level: 1,
+                xp: 20,
+                coins: 100,
+                streak: 0,
+                tasksDone: 0,
+                reflections: 0
+            },
+            tasks: [],
+            timer: {
+                minutes: 25,
+                seconds: 0,
+                isRunning: false,
+                interval: null
+            },
+            currentTaskId: null
+        };
+
+        // DOM Elements
+        const taskList = document.getElementById('task-list');
+        const timerDisplay = document.getElementById('timer-display');
+        const timerBtn = document.getElementById('timer-start');
+
+        // --- Functions ---
+
+        function toggleModal(id, show) {
+            document.getElementById(id).style.display = show ? 'flex' : 'none';
+        }
+
+        function addTask() {
+            const input = document.getElementById('task-input');
+            const priority = document.getElementById('task-priority').value;
+
+            if (!input.value) return;
+
+            const newTask = {
+                id: Date.now(),
+                title: input.value,
+                priority: priority,
+                completed: false,
+                createdAt: new Date()
+            };
+
+            state.tasks.push(newTask);
+            input.value = '';
+            toggleModal('task-modal', false);
+            renderTasks();
+            showNotification("Tugas ditambahkan! Semangat!", "success");
+        }
+
+        function renderTasks() {
+            if (state.tasks.length === 0) {
+                taskList.innerHTML = `<div class="text-center py-10 text-gray-400 italic"><i class="fas fa-clipboard-list text-4xl mb-2 block"></i>Belum ada tugas. Jangan malas, tambah satu!</div>`;
+                return;
+            }
+
+            taskList.innerHTML = state.tasks.map(task => `
+                <div class="task-card bg-white p-4 rounded-2xl shadow-sm border border-slate-100 flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <div class="w-2 h-10 rounded-full ${getPriorityColor(task.priority)}"></div>
+                        <div>
+                            <h4 class="font-bold text-slate-800">${task.title}</h4>
+                            <p class="text-[10px] text-gray-400 uppercase font-bold">${task.priority} Priority</p>
+                        </div>
+                    </div>
+                    <button onclick="openProofModal(${task.id})" class="bg-indigo-50 text-indigo-600 px-4 py-2 rounded-xl text-sm font-bold hover:bg-indigo-600 hover:text-white transition">
+                        Selesai
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        function getPriorityColor(p) {
+            if (p === 'high') return 'bg-red-500';
+            if (p === 'medium') return 'bg-yellow-500';
+            return 'bg-blue-500';
+        }
+
+        function openProofModal(taskId) {
+            state.currentTaskId = taskId;
+            const task = state.tasks.find(t => t.id === taskId);
+            
+            // Calculate potential rewards
+            let xp = 20; let coins = 5;
+            if (task.priority === 'high') { xp = 50; coins = 15; }
+            if (task.priority === 'medium') { xp = 35; coins = 10; }
+
+            document.getElementById('pending-xp').innerText = xp;
+            document.getElementById('pending-coins').innerText = coins;
+            
+            // Reset modal
+            document.getElementById('camera-preview').style.display = 'none';
+            document.getElementById('preview-placeholder').style.display = 'block';
+            document.getElementById('reflection-input').value = '';
+            
+            toggleModal('proof-modal', true);
+        }
+
+        function handleImagePreview(event) {
+            const reader = new FileReader();
+            reader.onload = function() {
+                const img = document.getElementById('camera-preview');
+                const placeholder = document.getElementById('preview-placeholder');
+                img.src = reader.result;
+                img.style.display = 'block';
+                placeholder.style.display = 'none';
+            }
+            reader.readAsDataURL(event.target.files[0]);
+        }
+
+        function confirmFinishTask() {
+            const reflection = document.getElementById('reflection-input').value;
+            if (!reflection) {
+                showNotification("Tulis refleksi apa yang kamu pelajari!", "error");
+                return;
+            }
+
+            const xpGain = parseInt(document.getElementById('pending-xp').innerText);
+            const coinGain = parseInt(document.getElementById('pending-coins').innerText);
+
+            // Update State
+            state.user.xp += xpGain;
+            state.user.coins += coinGain;
+            state.user.tasksDone += 1;
+            state.user.reflections += 1;
+            state.user.streak += 1;
+            
+            // Remove task
+            state.tasks = state.tasks.filter(t => t.id !== state.currentTaskId);
+            
+            // Check Level Up
+            if (state.user.xp >= 100) {
+                state.user.level += 1;
+                state.user.xp = state.user.xp - 100;
+                showNotification("LEVEL UP! Kamu semakin kuat!", "success");
+            }
+
+            updateUI();
+            renderTasks();
+            toggleModal('proof-modal', false);
+            showNotification(`+${xpGain} XP & +${coinGain} Koin didapat!`, "success");
+        }
+
+        function updateUI() {
+            document.getElementById('user-level').innerText = state.user.level;
+            document.getElementById('user-coins').innerText = state.user.coins;
+            document.getElementById('user-streak').innerText = state.user.streak;
+            document.getElementById('xp-bar').style.width = state.user.xp + '%';
+            document.getElementById('stat-done').innerText = state.user.tasksDone;
+            document.getElementById('stat-notes').innerText = state.user.reflections;
+        }
+
+        // Timer Logic
+        function updateTimerDisplay() {
+            const m = String(state.timer.minutes).padStart(2, '0');
+            const s = String(state.timer.seconds).padStart(2, '0');
+            timerDisplay.innerText = `${m}:${s}`;
+        }
+
+        timerBtn.addEventListener('click', () => {
+            if (state.timer.isRunning) {
+                clearInterval(state.timer.interval);
+                state.timer.isRunning = false;
+                timerBtn.innerText = "Lanjutkan";
+                timerBtn.className = "flex-1 bg-white text-indigo-900 py-3 rounded-2xl font-bold";
+            } else {
+                state.timer.isRunning = true;
+                timerBtn.innerText = "Fokus...";
+                timerBtn.className = "flex-1 bg-red-500 text-white py-3 rounded-2xl font-bold animate-pulse";
+                
+                state.timer.interval = setInterval(() => {
+                    if (state.timer.seconds === 0) {
+                        if (state.timer.minutes === 0) {
+                            clearInterval(state.timer.interval);
+                            timerFinished();
+                        } else {
+                            state.timer.minutes--;
+                            state.timer.seconds = 59;
+                        }
+                    } else {
+                        state.timer.seconds--;
+                    }
+                    updateTimerDisplay();
+                }, 1000);
+            }
+        });
+
+        function timerFinished() {
+            state.timer.isRunning = false;
+            state.user.coins += 10;
+            state.user.xp += 15;
+            updateUI();
+            showNotification("Sesi Fokus Selesai! Koin +10", "success");
+            document.getElementById('timer-reset').click();
+        }
+
+        document.getElementById('timer-reset').addEventListener('click', () => {
+            clearInterval(state.timer.interval);
+            state.timer.minutes = 25;
+            state.timer.seconds = 0;
+            state.timer.isRunning = false;
+            timerBtn.innerText = "Mulai";
+            timerBtn.className = "flex-1 bg-white text-indigo-900 py-3 rounded-2xl font-bold";
+            updateTimerDisplay();
+        });
+
+        // Simple Custom Notification
+        function showNotification(msg, type) {
+            const toast = document.createElement('div');
+            toast.className = `fixed top-24 left-1/2 -translate-x-1/2 z-[200] px-6 py-3 rounded-2xl shadow-2xl font-bold text-sm text-white ${type === 'success' ? 'bg-green-500' : 'bg-red-500'} transition-all transform duration-500`;
+            toast.innerText = msg;
+            document.body.appendChild(toast);
+            
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translate(-50%, -20px)';
+                setTimeout(() => toast.remove(), 500);
+            }, 3000);
+        }
+
+        // Initialize UI
+        updateUI();
+        updateTimerDisplay();
+
+    </script>
+</body>
+</html>
